@@ -21,7 +21,8 @@ class LocalNavigation(OriginalMenuBar):
             self.local_hall.notice()
 
     def on_btn_battle_click(self, sender):
-        self.local_hall.notice(sender)
+        runtime = self.local_hall.heroes
+        runtime.practice.guard('custom_room', runtime.custom_battle.open)
 
     def on_btn_practice_click(self, sender):
         self.local_hall.heroes.practice.toggle_entry()
@@ -85,7 +86,7 @@ class OfflineHall(object):
         top.status_battle.visible = True
         top.cd_battle.visible = False
         top.btn_battle.text = ''
-        top.btn_battle.event_click = self.notice
+        top.btn_battle.event_click = top.on_btn_battle_click
         top.btn_practice.event_click = top.on_btn_practice_click
         top.btn_observer.event_click = self.notice
 

@@ -1,0 +1,3 @@
+interface:
+  display_name: "停服游戏离线复活"
+  short_description: "把旧客户端恢复为可启动、可交互、可验证和可分发的离线游戏"

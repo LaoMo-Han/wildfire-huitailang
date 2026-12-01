@@ -53,6 +53,9 @@ class LocalRuntime(object):
         context = {}
         execfile('../res/editor/client/offline_practice.py', context)
         self.practice = context['install'](self)
+        context = {}
+        execfile('../res/editor/client/offline_custom_battle.py', context)
+        self.custom_battle = context['install'](self)
         BigWorld.callback(0.5, self.skillsets.apply_saved)
         context = {}
         execfile('../res/editor/client/offline_compat.py', context)
@@ -215,6 +218,7 @@ class LocalRuntime(object):
                                  'current_version':self.updates.data.get('current_version')},
                       'scene_preload':self.scene_preload,
                       'practice':self.practice.status() if self.practice is not None else None,
+                      'custom_battle':self.custom_battle.status(),
                       'compatibility':self.compatibility.status(),
                       'bag':{'visible':bool(self.bag.visible),
                              'item_count':sum(len(x) for x in self.bag.items.values()),
@@ -254,6 +258,18 @@ class LocalRuntime(object):
                         self.toggle_bag()
                     elif action == 'practice':
                         self.practice.command(command)
+                    elif action == 'custom_battle':
+                        operation = command.get('operation', 'inspect')
+                        if operation == 'open':
+                            self.custom_battle.open()
+                        elif operation == 'close':
+                            self.custom_battle.close()
+                        elif operation == 'create':
+                            self.custom_battle.create(self.custom_battle.entry.room_create)
+                        elif operation == 'add':
+                            self.custom_battle.add(command['camp'], command['pos'], command.get('level', 0))
+                        elif operation == 'start':
+                            self.custom_battle.start()
                     elif action == 'key':
                         import keys
                         key = getattr(keys, 'KEY_'+command['key'])

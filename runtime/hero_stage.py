@@ -587,6 +587,7 @@ class HeroStage(object):
         modal = self.visible or self.hall.chat_open or bool(self.runtime.bag is not None and self.runtime.bag.visible)
         modal = modal or bool(settings is not None and settings.ui.visible)
         modal = modal or bool(getattr(getattr(self.runtime, 'skillsets', None), 'selector_visible', False))
+        modal = modal or bool(getattr(getattr(self.runtime, 'custom_battle', None), 'visible', False))
         modal = modal or bool(practice is not None and practice.entry is not None and practice.entry.visible)
         if in_battle:
             modal = modal or practice.toolbar.hero_list.visible or any(
@@ -703,6 +704,7 @@ class HeroStage(object):
             and not (self.runtime.bag is not None and self.runtime.bag.visible)
             and not getattr(getattr(getattr(self.runtime, 'settings', None), 'ui', None), 'visible', False)
             and not getattr(getattr(self.runtime, 'skillsets', None), 'selector_visible', False)
+            and not getattr(getattr(self.runtime, 'custom_battle', None), 'visible', False)
             and not SysBox.instance().show_array)
 
     def handle_hall_mouse_key(self, down, key, vk, mods):
@@ -937,6 +939,11 @@ class HeroStage(object):
                 return True
             return False
         skillsets = getattr(self.runtime, 'skillsets', None)
+        custom_battle = getattr(self.runtime, 'custom_battle', None)
+        if custom_battle is not None and custom_battle.visible:
+            if down and key == keys.KEY_ESCAPE:
+                custom_battle.close()
+            return key not in (keys.KEY_LEFTMOUSE, keys.KEY_RIGHTMOUSE)
         if skillsets is not None and key == getattr(keys, 'KEY_F8', None) and not mods:
             if down and key not in self.menu_keys_down:
                 self.menu_keys_down.add(key)
@@ -1292,6 +1299,8 @@ class HeroStage(object):
             self.hall.refresh_hints()
 
     def hint_lines(self):
+        if getattr(getattr(self.runtime, 'custom_battle', None), 'visible', False):
+            return []
         practice = getattr(self.runtime, 'practice', None)
         if practice is not None and (practice.active or practice.loading):
             return []

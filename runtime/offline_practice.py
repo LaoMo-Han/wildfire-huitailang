@@ -177,7 +177,11 @@ class LocalPractice(object):
             part.visible = False
         self.loading = True
         self.active = True
-        self.teleport_scene(self.SCENE, self.SPAWN, self.ready)
+        custom = getattr(self.runtime, 'custom_battle', None)
+        self.entry_spawn = custom.spawn_point(*custom.player_slot) if custom is not None and custom.active else self.SPAWN
+        self.entry_target_spawn = custom.spawn_point(3-custom.player_slot[0], 0) if custom is not None and custom.active else self.TARGET_SPAWN
+        scene = custom.scene if custom is not None and custom.active else self.SCENE
+        self.teleport_scene(scene, self.entry_spawn, self.ready)
         self.runtime.write_status()
 
     def ready(self):
@@ -189,11 +193,11 @@ class LocalPractice(object):
         if not self.active:
             return
         try:
-            self.arena_spawn, self.target_spawn = self.grounded_spawns(self.SPAWN, self.TARGET_SPAWN)
+            self.arena_spawn, self.target_spawn = self.grounded_spawns(self.entry_spawn, self.entry_target_spawn)
         except ValueError:
             self.ready_attempts += 1
             if self.ready_attempts < 30:
-                BigWorld.player().physics.teleport(self.SPAWN, (0.0, 0.0, 0.0))
+                BigWorld.player().physics.teleport(self.entry_spawn, (0.0, 0.0, 0.0))
                 BigWorld.callback(0.5, self.try_ready)
                 return
             self.guard('ready', self._ready)
@@ -210,6 +214,9 @@ class LocalPractice(object):
             BigWorld.callback(0.0, callback)
 
     def _ready(self):
+        custom = getattr(self.runtime, 'custom_battle', None)
+        if custom is not None and custom.active:
+            return custom.ready()
         player = BigWorld.player()
         self.loading = False
         self.helper.is_active = True
@@ -1037,6 +1044,9 @@ class LocalPractice(object):
         self.guard('leave', self._leave)
 
     def _leave(self):
+        custom = getattr(self.runtime, 'custom_battle', None)
+        if custom is not None and custom.active:
+            custom.clear_entities()
         self.clear_buffs()
         self.combat.clear()
         from debug import DebugManager
@@ -1065,6 +1075,9 @@ class LocalPractice(object):
         self.guard('returned', self._returned)
 
     def _returned(self):
+        custom = getattr(self.runtime, 'custom_battle', None)
+        if custom is not None:
+            custom.finish()
         self.target_id = None
         self.active = False
         self.loading = False
@@ -1132,6 +1145,11 @@ class LocalPractice(object):
             return False
         if self.runtime.skillsets.busy:
             return True
+        custom = getattr(self.runtime, 'custom_battle', None)
+        if custom is not None and custom.active and key in (
+                keys.KEY_F1, keys.KEY_F3, keys.KEY_F4, keys.KEY_F5, keys.KEY_F6,
+                keys.KEY_F7, keys.KEY_B, keys.KEY_Y, keys.KEY_L):
+            return False
         actions = {keys.KEY_F1:lambda: self.toolbar_action(0),
                    keys.KEY_F2:lambda: self.toolbar_action(1),
                    keys.KEY_F3:lambda: self.toolbar_action(2),
@@ -1170,6 +1188,9 @@ class LocalPractice(object):
         if self.active and not self.loading:
             def update():
                 self.tick_buffs()
+                custom = getattr(self.runtime, 'custom_battle', None)
+                if custom is not None and custom.active:
+                    custom.tick()
                 player = BigWorld.player()
                 safe = getattr(self, 'last_safe_position', None)
                 if safe is not None and player.position[1] < safe[1]-60.0:
